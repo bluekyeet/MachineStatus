@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Status Chart</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.0/chart.umd.min.js"></script>
+</head>
+<body>
+  <div>
+    Latest value: <span id="result">?</span>
+  </div>
+
+  <div style="max-width: 900px;">
+    <canvas id="myChart"></canvas>
+  </div>
+
+  <script>
+    const resultEl = document.getElementById('result');
+
+    let c = 0;
+    const labels = [];
+    const values = [];
+
+    const ctx = document.getElementById('myChart');
+    const myChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Test',
+          data: values,
+          borderColor: 'rgba(255,0,0,1)',
+          backgroundColor: 'rgba(255,0,0,0.15)',
+          borderWidth: 2,
+          tension: 0.2,
+          pointRadius: 2
+        }]
+      },
+      options: {
+        animation: false,
+        responsive: true,
+        scales: {
+          y: {
+            beginAtZero: true
+          },
+           x: {
+            beginAtZero: true
+          }
+
+        }
+      }
+    });
+
+    async function update_values() {
+      const res = await fetch('/api/1'); // same-origin call to Flask
+      const data = await res.json();
+
+      // Your current API returns { "hello": <int> }
+      const temp = Number(data.hello);
+
+      resultEl.textContent = String(temp);
+
+      c += 1;
+      labels.push(c);
+      values.push(temp);
+
+      // keep last 60 points
+      if (labels.length > 60) {
+        labels.shift();
+        values.shift();
+      }
+
+      myChart.update();
+    }
+
+    // start polling
+    update_values();
+    setInterval(update_values, 1000);
+  </script>
+</body>
+</html>
